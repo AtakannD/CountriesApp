@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.android.legacy.kapt)
@@ -20,9 +22,18 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // REST Countries v5 API key. Put `RESTCOUNTRIES_API_KEY=your_key` into local.properties
+        // (git-ignored). Falls back to the public demo key, which only returns a sample object.
+        val localProperties = Properties().apply {
+            rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+        }
+        val restCountriesApiKey = localProperties.getProperty("RESTCOUNTRIES_API_KEY", "rc_live_demo")
+        buildConfigField("String", "RESTCOUNTRIES_API_KEY", "\"$restCountriesApiKey\"")
     }
 
     buildFeatures {
+        buildConfig = true
         dataBinding = true
         viewBinding = true
     }

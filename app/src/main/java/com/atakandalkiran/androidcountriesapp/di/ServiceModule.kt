@@ -1,6 +1,8 @@
 package com.atakandalkiran.androidcountriesapp.di
 
 import android.content.Context
+import com.atakandalkiran.androidcountriesapp.BuildConfig
+import com.atakandalkiran.androidcountriesapp.data.api.ApiKeyInterceptor
 import com.atakandalkiran.androidcountriesapp.data.api.CountriesService
 import com.atakandalkiran.androidcountriesapp.data.local.CountriesDao
 import com.atakandalkiran.androidcountriesapp.data.local.CountriesRoomDatabase
@@ -25,15 +27,22 @@ object ServiceModule {
     @BaseUrl
     @Provides
     @Singleton
-    fun provideBaseUrl() = "https://restcountries.com/v3.1/"
+    fun provideBaseUrl() = "https://api.restcountries.com/countries/v5/"
 
     @Provides
     @Singleton
-    fun provideRetrofit(@BaseUrl baseUrl: String): Retrofit =
+    fun provideOkHttpClient(): OkHttpClient =
+        OkHttpClient.Builder()
+            .addInterceptor(ApiKeyInterceptor(BuildConfig.RESTCOUNTRIES_API_KEY))
+            .build()
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(@BaseUrl baseUrl: String, okHttpClient: OkHttpClient): Retrofit =
         Retrofit.Builder()
             .baseUrl(baseUrl)
             .addConverterFactory(GsonConverterFactory.create())
-            .client(OkHttpClient())
+            .client(okHttpClient)
             .build()
 
     @Provides
