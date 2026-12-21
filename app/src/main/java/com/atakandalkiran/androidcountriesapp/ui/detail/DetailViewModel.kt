@@ -2,7 +2,6 @@
 
 package com.atakandalkiran.androidcountriesapp.ui.detail
 
-import androidx.room.util.newStringBuilder
 import com.atakandalkiran.androidcountriesapp.data.base.BaseViewModel
 import com.atakandalkiran.androidcountriesapp.data.model.*
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos.NullValueMessages.NO_BORDER_COUNTRY_MSG
@@ -46,11 +45,11 @@ class DetailViewModel @Inject constructor() : BaseViewModel() {
 
         val resultList = mutableListOf<DetailUiModel>()
         var index = 0
-        val continent = newStringBuilder()
-        val border = newStringBuilder()
-        val capital = newStringBuilder()
-        val timezone = newStringBuilder()
-        val tld = newStringBuilder()
+        val continent = StringBuilder()
+        val border = StringBuilder()
+        val capital = StringBuilder()
+        val timezone = StringBuilder()
+        val tld = StringBuilder()
 
         resultList.add(DetailHeaderModel(id = index++, title = TXT_CONTINENT))
         countryInfos.continents.forEachIndexed { index, it ->
