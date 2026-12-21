@@ -9,8 +9,6 @@
         <item name="colorSecondary">@color/teal_200</item>
         <item name="colorSecondaryVariant">@color/teal_200</item>
         <item name="colorOnSecondary">@android:color/holo_green_light</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">@color/holo_green</item>
         <item name="colorSurface">@color/holo_green</item>
         <!-- Customize your theme here. -->
     </style>

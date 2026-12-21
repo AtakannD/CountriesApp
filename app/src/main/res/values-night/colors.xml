@@ -10,5 +10,7 @@
     <color name="classic_cream">#64604B</color>
     <color name="cream">#383532</color>
     <color name="holo_green">#6C9000</color>
+    <!-- Drawn behind the transparent status bar (edge-to-edge). -->
+    <color name="status_bar">#6C9000</color>
 
 </resources>

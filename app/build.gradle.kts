@@ -14,8 +14,8 @@ android {
     defaultConfig {
         applicationId = "com.atakandalkiran.androidcountriesapp"
         minSdk = 24
-        // Raising targetSdk to 35+ enforces edge-to-edge; kept at 33 until the UI is adapted.
-        targetSdk = 33
+        // Edge-to-edge is enforced (35+); insets are handled in MainActivity.
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
