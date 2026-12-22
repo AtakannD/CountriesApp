@@ -53,6 +53,11 @@ class HomeFragment : Fragment(), CountriesOnClickListener {
         return binding.root
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.refreshCountries()
+    }
+
     override fun onCurrentChanged() {
         if (viewModel.isChipSelected) {
             binding.recyclerView.scrollToPosition(0)

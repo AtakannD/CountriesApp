@@ -2,6 +2,7 @@ package com.atakandalkiran.androidcountriesapp.di
 
 import android.content.Context
 import com.atakandalkiran.androidcountriesapp.BuildConfig
+import com.atakandalkiran.androidcountriesapp.data.api.ApiKeyInterceptor
 import com.atakandalkiran.androidcountriesapp.data.api.CountriesService
 import com.atakandalkiran.androidcountriesapp.data.local.CountriesDao
 import com.atakandalkiran.androidcountriesapp.data.local.CountriesRoomDatabase
@@ -14,33 +15,26 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import okhttp3.Cache
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import java.io.File
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object ServiceModule {
 
-    private const val HTTP_CACHE_SIZE_BYTES = 5L * 1024 * 1024
-
     @BaseUrl
     @Provides
     @Singleton
-    fun provideBaseUrl(): String = BuildConfig.COUNTRIES_DATA_BASE_URL
+    fun provideBaseUrl(): String = "https://api.restcountries.com/countries/"
 
-    /**
-     * The HTTP cache lets OkHttp revalidate countries.json with the ETag GitHub Pages sends,
-     * so an unchanged file costs a 304 instead of a full download.
-     */
+    /** No HTTP cache on purpose: Room holds the only copy and enforces its age limit. */
     @Provides
     @Singleton
-    fun provideOkHttpClient(@ApplicationContext context: Context): OkHttpClient =
+    fun provideOkHttpClient(): OkHttpClient =
         OkHttpClient.Builder()
-            .cache(Cache(File(context.cacheDir, "http"), HTTP_CACHE_SIZE_BYTES))
+            .addInterceptor(ApiKeyInterceptor(BuildConfig.RESTCOUNTRIES_API_KEY))
             .build()
 
     @Provides

@@ -5,7 +5,6 @@ import com.atakandalkiran.androidcountriesapp.data.local.CountriesDao
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
 import com.atakandalkiran.androidcountriesapp.data.model.SearchHistoryModel
 import com.atakandalkiran.androidcountriesapp.data.remote.CountriesRemoteDataSource
-import com.atakandalkiran.androidcountriesapp.di.DefaultDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -13,16 +12,21 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
+import java.util.concurrent.TimeUnit
 
 /**
  * Room is the single source of truth: screens only observe the database, and the network
- * only ever writes into it ([refreshCountries]).
+ * only ever writes into it ([refreshIfStale]).
+ *
+ * REST Countries allows caching responses for at most three days
+ * (https://restcountries.com/legal/terms-of-service), so an older catalog is deleted.
+ * The names of saved countries are the user's own data and are kept.
  */
-class CountriesRepository @Inject constructor(
+class CountriesRepository(
     private val remoteDataSource: CountriesRemoteDataSource,
     private val localDataSource: CountriesDao,
-    @DefaultDispatcher private val dispatcher: CoroutineDispatcher
+    private val dispatcher: CoroutineDispatcher,
+    private val now: () -> Long = System::currentTimeMillis
 ) {
     private val refreshMutex = Mutex()
 
@@ -30,22 +34,32 @@ class CountriesRepository @Inject constructor(
         .observeCountries()
         .flowOn(dispatcher)
 
-    /** Downloads countries.json and replaces the catalog in Room, keeping saved countries. */
-    suspend fun refreshCountries(): Result<Unit> = withContext(dispatcher) {
+    /**
+     * Deletes the catalog once it is too old to keep, then downloads a new one if the local
+     * copy is missing, incomplete or older than a day. Succeeds without touching the network
+     * otherwise.
+     */
+    suspend fun refreshIfStale(): Result<Unit> = withContext(dispatcher) {
         refreshMutex.withLock {
+            val age = localDataSource.catalogFetchedAt()?.let { now() - it }
+            // A negative age means the clock was set back; the real age is unknown.
+            if (age == null || age !in 0 until MAX_AGE_MS) localDataSource.clearCatalog()
+
+            val isFresh = age != null && age in 0 until REFRESH_AFTER_MS &&
+                localDataSource.countCountries() >= MIN_FULL_CATALOG
+            if (isFresh) return@withLock Result.Success(Unit)
+
+            // Taken before the request, so the copy never outlives the limit.
+            val requestedAt = now()
             when (val result = remoteDataSource.fetchCountries()) {
                 is Result.Success -> {
-                    localDataSource.replaceCatalog(result.data)
+                    localDataSource.replaceCatalog(result.data, requestedAt)
                     Result.Success(Unit)
                 }
                 is Result.Failure -> result
             }
         }
     }
-
-    /** Fetches only when there is nothing local yet; otherwise succeeds immediately. */
-    suspend fun refreshCountriesIfEmpty(): Result<Unit> =
-        if (hasLocalCountries()) Result.Success(Unit) else refreshCountries()
 
     suspend fun hasLocalCountries(): Boolean = withContext(dispatcher) {
         localDataSource.countCountries() > 0
@@ -66,11 +80,11 @@ class CountriesRepository @Inject constructor(
         .flowOn(dispatcher)
 
     suspend fun setSaved(countryInfos: CountryInfos, saved: Boolean) = withContext(dispatcher) {
-        localDataSource.setFavorite(countryInfos.name.common, saved)
+        localDataSource.setSaved(countryInfos.name.common, saved)
     }
 
     suspend fun clearSavedCountries() = withContext(dispatcher) {
-        localDataSource.clearFavorites()
+        localDataSource.clearSaved()
     }
 
     fun getSearchedCountries() = localDataSource
@@ -91,4 +105,12 @@ class CountriesRepository @Inject constructor(
 
     private fun String.escapeLike(): String =
         replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+    companion object {
+        val MAX_AGE_MS: Long = TimeUnit.DAYS.toMillis(3)
+        val REFRESH_AFTER_MS: Long = TimeUnit.DAYS.toMillis(1)
+
+        /** The demo key returns one sample country; never treat that as a complete catalog. */
+        const val MIN_FULL_CATALOG = 200
+    }
 }

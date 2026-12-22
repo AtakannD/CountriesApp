@@ -33,7 +33,7 @@ data class CountryInfos(
     @ColumnInfo("country_is_unMember") val unMember: Boolean,
     /** Alternate, native and translated names, "|"-separated; only used by local search. */
     @ColumnInfo(name = "country_search_terms", defaultValue = "") val searchTerms: String = "",
-    /** Whether the user saved this country. The only column the app writes itself. */
+    /** Whether the user saved this country. Mirrors saved_country_names. */
     @ColumnInfo("is_favorite") var isFavorite: Boolean = false
 ) : Parcelable {
     val flagPng: String
@@ -65,7 +65,7 @@ data class CountryInfos(
         get() = this.idd?.root ?: NO_IDD_MSG
 
     val trafficSide: String
-        get() = this.car?.side!!.replaceFirstChar(Char::uppercase)
+        get() = this.car?.side?.replaceFirstChar(Char::uppercase) ?: NO_TRAFFIC_SIDE_MSG
 
     companion object NullValueMessages {
         const val NO_AREA_MSG = "There is no information about area."
@@ -73,6 +73,7 @@ data class CountryInfos(
         const val NO_REGION_MSG = "There is no region."
         const val NO_SUBREGION_MSG = "There is no subregion."
         const val NO_IDD_MSG = "There is no calling code."
+        const val NO_TRAFFIC_SIDE_MSG = "There is no information about driving side."
         const val NO_BORDER_COUNTRY_MSG = "There is no borders to another country."
         const val NO_CAPITAL_CITY_MSG = "There is no capital city."
     }

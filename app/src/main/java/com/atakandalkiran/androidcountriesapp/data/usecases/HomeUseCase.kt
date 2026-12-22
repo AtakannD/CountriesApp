@@ -11,7 +11,7 @@ class HomeUseCase @Inject constructor(
 ) {
     fun observeCountries(): Flow<List<CountryInfos>> = countriesRepository.observeCountries()
 
-    suspend fun refreshCountries(): Result<Unit> = countriesRepository.refreshCountries()
+    suspend fun refreshIfStale(): Result<Unit> = countriesRepository.refreshIfStale()
 
     suspend fun hasLocalCountries(): Boolean = countriesRepository.hasLocalCountries()
 

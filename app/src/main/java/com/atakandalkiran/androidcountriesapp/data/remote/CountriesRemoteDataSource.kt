@@ -2,37 +2,54 @@ package com.atakandalkiran.androidcountriesapp.data.remote
 
 import com.atakandalkiran.androidcountriesapp.data.Result
 import com.atakandalkiran.androidcountriesapp.data.api.CountriesService
-import com.atakandalkiran.androidcountriesapp.data.api.dto.CountriesDocumentDto
 import com.atakandalkiran.androidcountriesapp.data.api.dto.toCountryInfos
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import javax.inject.Inject
 
 class CountriesRemoteDataSource @Inject constructor(
     private val countriesService: CountriesService
 ) {
-    /** Downloads the whole catalog. Never returns an empty success, so it can't wipe Room. */
+    /**
+     * Downloads every page of the catalog. Fails as a whole if any page fails or nothing
+     * comes back, so an incomplete list never replaces the one in Room.
+     */
     suspend fun fetchCountries(): Result<List<CountryInfos>> = try {
-        val response = countriesService.getCountries()
-        val document = response.body()
-        when {
-            !response.isSuccessful || document == null ->
-                Result.Failure(IOException("${response.code()} ${response.message()}"))
-            (document.schemaVersion ?: 0) > CountriesDocumentDto.SUPPORTED_SCHEMA_VERSION ->
-                Result.Failure(IOException("Unsupported countries.json schema ${document.schemaVersion}"))
-            else -> {
-                val countries = document.countries.orEmpty()
-                    .mapNotNull { it.toCountryInfos() }
-                    .distinctBy { it.name.common }
-                if (countries.isEmpty()) {
-                    Result.Failure(IOException("countries.json has no countries"))
-                } else {
-                    Result.Success(countries)
-                }
-            }
-        }
+        Result.Success(fetchAllPages())
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
-        if (e is kotlinx.coroutines.CancellationException) throw e
         Result.Failure(e)
+    }
+
+    private suspend fun fetchAllPages(): List<CountryInfos> {
+        val countries = mutableListOf<CountryInfos>()
+        var offset = 0
+        repeat(MAX_PAGES) {
+            val response = countriesService.getCountries(offset = offset)
+            if (!response.isSuccessful) {
+                throw IOException("${response.code()} ${response.message()}")
+            }
+            val data = response.body()?.data ?: throw IOException("Response has no data")
+            val objects = data.objects.orEmpty()
+            countries += objects.mapNotNull { it.toCountryInfos() }
+            offset += objects.size
+
+            val hasMore = data.meta?.more
+                ?: data.meta?.total?.let { offset < it }
+                ?: (objects.size >= CountriesService.PAGE_LIMIT)
+            if (!hasMore) {
+                if (countries.isEmpty()) throw IOException("Response has no countries")
+                return countries.distinctBy { it.name.common }
+            }
+            if (objects.isEmpty()) throw IOException("Empty page at offset $offset")
+        }
+        throw IOException("More than $MAX_PAGES pages")
+    }
+
+    private companion object {
+        /** Safety cap: ~250 countries fit in 3 pages of 100. */
+        const val MAX_PAGES = 10
     }
 }

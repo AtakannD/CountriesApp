@@ -32,7 +32,7 @@ Detail Screen:
 - NavigationComponent and SafeArgs are used for switching between screens and data transfer.
 - Room is the single source of truth: the whole country catalog, saved countries (is_favorite) and search history live in the local database, and every screen observes it.
 - Search is a local Room query over common, official, alternate and translated names, so it works offline.
-- Retrofit downloads one countries.json file from this repository's GitHub Pages site into Room (see [tools/countries-data](tools/countries-data/README.md)).
+- Retrofit downloads all countries from the [REST Countries](https://restcountries.com) v5 API into Room.
 - Gson is used in serializing API data.
 - Glide is preferred for loading country flags.
 - Hilt Dependency Injection was used to inject dependencies.
@@ -43,14 +43,19 @@ Detail Screen:
 1. Clone this project: `git clone https://github.com/AtakannD/CountriesApp.git`
 2. Open Android Studio.
 3. Select 'Open' from the 'File' menu and find and open the project.
-4. Start the emulator or your Android device.
-5. Run the application by pressing the 'Run' button.
+4. Get an API key from [restcountries.com](https://restcountries.com/sign-up) and add `RESTCOUNTRIES_API_KEY=your_key` to `local.properties` (git-ignored). Without it, the app shows a single sample country.
+5. Start the emulator or your Android device.
+6. Run the application by pressing the 'Run' button.
 
 ## Additional Notes
 
 - While developing the project, Android Studio Flamingo version was used.
-- The first launch needs an internet connection to download countries.json; after that the app works offline and refreshes the catalog when it can.
-- The data file is built weekly by the `Publish countries data` GitHub Actions workflow. No API key ships in the app.
+- The first launch needs an internet connection; after that the app works offline for up to three days. The data is refreshed once it is a day old. REST Countries allows caching for at most three days, so an older copy is deleted when the app is opened; saved countries come back with the next download.
+- The API key is compiled into the APK. Do not share builds made with a real key.
+
+## Data source
+
+Country data is provided by [REST Countries](https://restcountries.com). Its [terms](https://restcountries.com/legal/terms-of-service) do not allow redistributing the dataset, so do not publish it from this repository.
 
 ## Contribute
 

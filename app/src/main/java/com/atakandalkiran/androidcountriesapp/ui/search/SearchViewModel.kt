@@ -1,7 +1,6 @@
 package com.atakandalkiran.androidcountriesapp.ui.search
 
 import androidx.lifecycle.viewModelScope
-import com.atakandalkiran.androidcountriesapp.data.Result
 import com.atakandalkiran.androidcountriesapp.data.base.BaseViewModel
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
 import com.atakandalkiran.androidcountriesapp.data.model.SearchHistoryModel
@@ -52,12 +51,12 @@ class SearchViewModel @Inject constructor(
     private fun search(keyword: String) {
         setSearchStatus(true)
         serviceFetchingJob = viewModelScope.launch {
-            // Normally a no-op: Home has already filled Room. Only downloads on an empty DB.
+            // Normally a no-op: Home has already refreshed Room.
             _searchProgressStatus.value = true
             val ready = searchUseCase.ensureCountries()
             _searchProgressStatus.value = false
             searchQuery.value = keyword
-            setSearchStatus(if (ready is Result.Success) null else true)
+            setSearchStatus(if (ready) null else true)
         }
     }
 

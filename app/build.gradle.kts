@@ -23,17 +23,14 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Where countries.json is served (GitHub Pages, built by tools/countries-data).
-        // Override with `COUNTRIES_DATA_BASE_URL=...` in local.properties, e.g. for a fork.
-        // Must end with a slash.
+        // REST Countries v5 API key. Put `RESTCOUNTRIES_API_KEY=your_key` into local.properties
+        // (git-ignored). Falls back to the public demo key, which only returns a sample object.
+        // The key is compiled into the APK, so do not share builds made with a real key.
         val localProperties = Properties().apply {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
         }
-        val countriesDataBaseUrl = localProperties.getProperty(
-            "COUNTRIES_DATA_BASE_URL",
-            "https://atakannd.github.io/CountriesApp/"
-        )
-        buildConfigField("String", "COUNTRIES_DATA_BASE_URL", "\"$countriesDataBaseUrl\"")
+        val restCountriesApiKey = localProperties.getProperty("RESTCOUNTRIES_API_KEY", "rc_live_demo")
+        buildConfigField("String", "RESTCOUNTRIES_API_KEY", "\"$restCountriesApiKey\"")
     }
 
     buildFeatures {

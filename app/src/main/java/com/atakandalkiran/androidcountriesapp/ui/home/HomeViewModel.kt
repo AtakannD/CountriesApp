@@ -6,18 +6,21 @@ import com.atakandalkiran.androidcountriesapp.data.base.BaseViewModel
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
 import com.atakandalkiran.androidcountriesapp.data.usecases.HomeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Shows the catalog straight from Room. Refreshing downloads countries.json into Room;
+ * Shows the catalog straight from Room. Refreshing downloads the countries into Room;
  * the list updates through the database, never from the network response.
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val homeUseCase: HomeUseCase
 ) : BaseViewModel() {
+
+    private var refreshJob: Job? = null
 
     var isChipSelected: Boolean = false
 
@@ -39,10 +42,6 @@ class HomeViewModel @Inject constructor(
     /** Full-screen progress only for the very first download, when Room is empty. */
     private val _loadingStatus = MutableStateFlow<Boolean?>(false)
     val loadingStatus = _loadingStatus.asStateFlow()
-
-    init {
-        refreshCountries()
-    }
 
     fun filteringViaContinents(selectedContinent: String) {
         isChipSelected = true
@@ -66,15 +65,17 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun refreshCountries() {
+    /** Called whenever Home becomes visible; only hits the network when the data is stale. */
+    fun refreshCountries() {
+        if (refreshJob?.isActive == true) return
         serviceFetchingJob = viewModelScope.launch {
-            val hadLocalData = homeUseCase.hasLocalCountries()
-            _loadingStatus.value = !hadLocalData
-            val result = homeUseCase.refreshCountries()
+            _loadingStatus.value = !homeUseCase.hasLocalCountries()
+            val result = homeUseCase.refreshIfStale()
             _loadingStatus.value = false
             // Offline with a filled database is fine: Room already has what we show.
-            _connectionSuccess.value = result is Result.Success || hadLocalData
-        }
+            // Checked after refreshing, because that may have deleted an expired catalog.
+            _connectionSuccess.value = result is Result.Success || homeUseCase.hasLocalCountries()
+        }.also { refreshJob = it }
     }
 
     private companion object {

@@ -13,14 +13,21 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.databinding.DataBindingUtil
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.ui.setupWithNavController
 import androidx.navigation.fragment.NavHostFragment
 import com.atakandalkiran.androidcountriesapp.databinding.ActivityMainBinding
+import com.atakandalkiran.androidcountriesapp.data.repository.CountriesRepository
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var countriesRepository: CountriesRepository
 
     lateinit var binding: ActivityMainBinding
 
@@ -77,6 +84,12 @@ class MainActivity : AppCompatActivity() {
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
                 .build()
         }
+    }
+
+    /** Enforces the age limit of the downloaded data on every screen, not just Home. */
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { countriesRepository.refreshIfStale() }
     }
 
     override fun onSupportNavigateUp(): Boolean = navController.navigateUp()

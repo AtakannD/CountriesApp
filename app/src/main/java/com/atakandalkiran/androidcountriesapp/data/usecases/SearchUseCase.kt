@@ -20,8 +20,9 @@ class SearchUseCase @Inject constructor(
     fun searchCountries(searchKeyword: String): Flow<List<CountryInfos>> =
         countriesRepository.searchCountries(searchKeyword)
 
-    /** Makes sure there is a catalog to search, downloading it only if Room is empty. */
-    suspend fun ensureCountries(): Result<Unit> = countriesRepository.refreshCountriesIfEmpty()
+    /** Makes sure there is a catalog to search; an old but still usable one is good enough. */
+    suspend fun ensureCountries(): Boolean =
+        countriesRepository.refreshIfStale() is Result.Success || countriesRepository.hasLocalCountries()
 
     suspend fun setSaved(countryInfos: CountryInfos, saved: Boolean) =
         countriesRepository.setSaved(countryInfos, saved)
