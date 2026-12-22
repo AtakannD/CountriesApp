@@ -18,7 +18,6 @@ import com.atakandalkiran.androidcountriesapp.ui.common.CountriesRecyclerViewAda
 import com.atakandalkiran.androidcountriesapp.ui.searchsettings.SearchSettingsFragment
 import com.google.android.material.transition.MaterialElevationScale
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -64,16 +63,6 @@ class SearchFragment : Fragment(), SearchHistoryItemClickListener, CountriesOnCl
     private fun setAdapters() {
         searchResultAdapter = CountriesRecyclerViewAdapter(this)
         searchHistoryAdapter = SearchAdapter(this)
-
-        lifecycleScope.launch {
-            viewModel.searchStatus.collect { searchStatus ->
-                if (searchStatus == false) {
-                    binding.searchHistoryRecyclerView.adapter = searchHistoryAdapter
-                } else {
-                    binding.searchHistoryRecyclerView.adapter = searchResultAdapter
-                }
-            }
-        }
     }
 
     private fun setSearchListener() {
@@ -81,53 +70,36 @@ class SearchFragment : Fragment(), SearchHistoryItemClickListener, CountriesOnCl
             return@setOnEditorActionListener when (actionId) {
                 EditorInfo.IME_ACTION_SEARCH -> {
                     (requireActivity() as MainActivity).hideKeyboard(view)
-                    viewModel.saveSearchedCountry(view.text.toString())
-                    binding.searchHistoryRecyclerView.adapter = searchResultAdapter
+                    viewModel.search(view.text.toString())
                     false
                 }
                 else -> true
             }
         }
         binding.searchField.setEndIconOnClickListener {
-            viewModel.setSearchStatus(false)
+            viewModel.showHistory()
             binding.searchText.setText("")
         }
     }
 
     private fun setObservers() {
-        lifecycleScope.launch {
-            viewModel.searchHistory.collectLatest {
-                searchHistoryAdapter.submitList(it)
-            }
-        }
-
-        lifecycleScope.launch {
-            viewModel.countries.collectLatest {
-                searchResultAdapter.submitList(it)
-            }
-        }
-
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                viewModel.searchStatus.collectLatest {
-                    when (it) {
-                        false -> {
-                            binding.searchHistoryRecyclerView.adapter = searchHistoryAdapter
-                        }
-                        else -> {
-                            binding.searchHistoryRecyclerView.adapter = searchResultAdapter
-                        }
-                    }
-                }
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect(::render)
             }
         }
+    }
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                viewModel.searchProgressStatus.collectLatest {
-                    binding.searchLoadingBar.isVisible = it != false
-                }
-            }
+    private fun render(state: SearchUiState) {
+        searchHistoryAdapter.submitList(state.history)
+        searchResultAdapter.submitList(state.results)
+        binding.searchLoadingBar.isVisible = state.isLoading
+
+        val listAdapter =
+            if (state.content == SearchContent.HISTORY) searchHistoryAdapter else searchResultAdapter
+        // Setting the same adapter again would reset the scroll position.
+        if (binding.searchHistoryRecyclerView.adapter !== listAdapter) {
+            binding.searchHistoryRecyclerView.adapter = listAdapter
         }
     }
 
@@ -147,7 +119,7 @@ class SearchFragment : Fragment(), SearchHistoryItemClickListener, CountriesOnCl
     }
 
     override fun onClearButtonClick(searchedKeyword: SearchHistoryModel) {
-        viewModel.clearSearchedCountries(searchedKeyword)
+        viewModel.removeFromHistory(searchedKeyword)
     }
 
     override fun onItemClick(view: View, countryInfos: CountryInfos) {
@@ -163,13 +135,13 @@ class SearchFragment : Fragment(), SearchHistoryItemClickListener, CountriesOnCl
         exitTransition = MaterialElevationScale(false)
         reenterTransition = MaterialElevationScale(true)
 
-        viewModel.countryInfosButtonActions(countryInfos, true)
+        viewModel.setSaved(countryInfos, true)
     }
 
     override fun onCurrentChanged() = Unit
 
     override fun onClearButtonClickListener(countryInfos: CountryInfos) {
-        viewModel.countryInfosButtonActions(countryInfos, false)
+        viewModel.setSaved(countryInfos, false)
     }
 
     override fun onDestroyView() {
