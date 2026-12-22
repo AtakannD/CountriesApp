@@ -143,9 +143,10 @@ private class FakeDao : CountriesDao {
     override suspend fun deleteSavedName(name: SavedCountryName) { saved -= name.commonName }
     override suspend fun deleteAllSavedNames() = saved.clear()
     override suspend fun setFavorite(commonName: String, favorite: Boolean) {
-        countries[commonName]?.isFavorite = favorite
+        countries.computeIfPresent(commonName) { _, country -> country.copy(isFavorite = favorite) }
     }
-    override suspend fun clearFavorites() = countries.values.forEach { it.isFavorite = false }
+    override suspend fun clearFavorites() =
+        countries.replaceAll { _, country -> country.copy(isFavorite = false) }
     override suspend fun insert(historyModel: SearchHistoryModel) = Unit
     override fun getSearchHistoryCountries(): Flow<List<SearchHistoryModel>> = emptyFlow()
     override suspend fun clearSearchHistory() = Unit

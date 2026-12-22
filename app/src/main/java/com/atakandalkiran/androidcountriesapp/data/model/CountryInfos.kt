@@ -34,7 +34,7 @@ data class CountryInfos(
     /** Alternate, native and translated names, "|"-separated; only used by local search. */
     @ColumnInfo(name = "country_search_terms", defaultValue = "") val searchTerms: String = "",
     /** Whether the user saved this country. Mirrors saved_country_names. */
-    @ColumnInfo("is_favorite") var isFavorite: Boolean = false
+    @ColumnInfo("is_favorite") val isFavorite: Boolean = false
 ) : Parcelable {
     val flagPng: String
         get() = this.flags.png.orEmpty()

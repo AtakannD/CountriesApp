@@ -21,9 +21,7 @@ class CountriesRecyclerViewAdapter(private val clickListener: CountriesOnClickLi
     }
 
     override fun onBindViewHolder(holder: CountriesItemViewHolder, position: Int) {
-        holder.bind(clickListener, getItem(position)) {
-            notifyItemChanged(it)
-        }
+        holder.bind(clickListener, getItem(position))
     }
 }
 

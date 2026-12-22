@@ -12,29 +12,16 @@ class CountriesItemViewHolder(
 
     fun bind(
         clickListener: CountriesOnClickListener,
-        countryInfos: CountryInfos,
-        onSavedClick: (Int) -> Unit
+        countryInfos: CountryInfos
     ) {
-
         binding.country = countryInfos
         binding.clickListener = clickListener
+        // The buttons switch once the change comes back from Room as a new list.
         binding.savedButton.setOnClickListener {
-
             clickListener.onSaveButtonClickListener(countryInfos)
-
-            countryInfos.isFavorite = true
-
-            onSavedClick(adapterPosition)
-
         }
-
         binding.clearButton.setOnClickListener {
-
             clickListener.onClearButtonClickListener(countryInfos)
-
-            onSavedClick(adapterPosition)
-
-            countryInfos.isFavorite = false
         }
         binding.executePendingBindings()
     }
