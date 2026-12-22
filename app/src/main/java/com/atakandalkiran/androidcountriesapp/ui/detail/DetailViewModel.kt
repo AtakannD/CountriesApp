@@ -1,147 +1,50 @@
-@file:Suppress("NAME_SHADOWING")
-
 package com.atakandalkiran.androidcountriesapp.ui.detail
 
-import com.atakandalkiran.androidcountriesapp.data.base.BaseViewModel
-import com.atakandalkiran.androidcountriesapp.data.model.*
+import androidx.lifecycle.ViewModel
+import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos.NullValueMessages.NO_BORDER_COUNTRY_MSG
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos.NullValueMessages.NO_CAPITAL_CITY_MSG
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_AREA
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_BORDERS
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_CALLING_CODE
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_CAPITAL_CITY
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_CONTINENT
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_DEMONYMS
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_DRIVING_SIDE
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_INTERNET_DOMAINS
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_ISO_3166_CODE
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_IS_INDEPENDENT
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_IS_LANDLOCKED
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_IS_UN_MEMBER
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_POPULATION
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_REGION
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_SUBREGION
-import com.atakandalkiran.androidcountriesapp.ui.detail.Titles.TXT_TIMEZONES
+import com.atakandalkiran.androidcountriesapp.data.model.DetailHeaderModel
+import com.atakandalkiran.androidcountriesapp.data.model.DetailItemModel
+import com.atakandalkiran.androidcountriesapp.data.model.DetailUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
 @HiltViewModel
-class DetailViewModel @Inject constructor() : BaseViewModel() {
+class DetailViewModel @Inject constructor() : ViewModel() {
 
-    private val _selectedCountry = MutableStateFlow<CountryInfos?>(null)
-    val selectedCountry = _selectedCountry.asStateFlow()
+    private val _uiState = MutableStateFlow(DetailUiState())
+    val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
 
-    private val _uiData = MutableStateFlow<List<DetailUiModel>?>(null)
-    val uiData = _uiData.asStateFlow()
-
-    fun setCountry(selectedCountry: CountryInfos) {
-        _selectedCountry.value = selectedCountry
-        getUIModel(selectedCountry)
+    fun setCountry(country: CountryInfos) {
+        _uiState.value = DetailUiState(country = country, items = country.toDetailItems())
     }
 
-    private fun getUIModel(countryInfos: CountryInfos) {
-
-        val resultList = mutableListOf<DetailUiModel>()
-        var index = 0
-        val continent = StringBuilder()
-        val border = StringBuilder()
-        val capital = StringBuilder()
-        val timezone = StringBuilder()
-        val tld = StringBuilder()
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_CONTINENT))
-        countryInfos.continents.forEachIndexed { index, it ->
-            continent.append(it)
-            if (index != countryInfos.continents.lastIndex) {
-                continent.append(", ")
-            }
-        }
-        resultList.add(DetailItemModel(id = index++, item = continent.toString()))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_REGION))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.countryRegion))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_SUBREGION))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.countrySubregion))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_BORDERS))
-        if (countryInfos.borders != null) {
-            countryInfos.borders.forEachIndexed { index, it ->
-                border.append(it)
-                if (index != countryInfos.borders.lastIndex) {
-                    border.append(", ")
-                }
-            }
-        } else {
-            border.append(NO_BORDER_COUNTRY_MSG)
-        }
-        resultList.add(DetailItemModel(id = index++, item = border.toString()))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_IS_LANDLOCKED))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.isLandlocked))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_CAPITAL_CITY))
-        if (countryInfos.capital != null) {
-            countryInfos.capital.forEachIndexed { index, it ->
-                capital.append(it)
-                if (index != countryInfos.capital.lastIndex) {
-                    capital.append(", ")
-                }
-            }
-        } else {
-            capital.append(NO_CAPITAL_CITY_MSG)
-        }
-        resultList.add(DetailItemModel(id = index++, item = capital.toString()))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_DEMONYMS))
-        resultList.add(
-            DetailItemModel(
-                id = index++,
-                item = countryInfos.countryDemonyms
-            )
+    /** A header row followed by a value row for every property. */
+    private fun CountryInfos.toDetailItems(): List<DetailUiModel> = listOf(
+        Titles.TXT_CONTINENT to continents.joinToString(),
+        Titles.TXT_REGION to countryRegion,
+        Titles.TXT_SUBREGION to countrySubregion,
+        Titles.TXT_BORDERS to (borders?.joinToString() ?: NO_BORDER_COUNTRY_MSG),
+        Titles.TXT_IS_LANDLOCKED to isLandlocked,
+        Titles.TXT_CAPITAL_CITY to (capital?.joinToString() ?: NO_CAPITAL_CITY_MSG),
+        Titles.TXT_DEMONYMS to countryDemonyms,
+        Titles.TXT_IS_INDEPENDENT to isIndependent,
+        Titles.TXT_IS_UN_MEMBER to isUnMember,
+        Titles.TXT_AREA to countryArea,
+        Titles.TXT_POPULATION to countryPopulation,
+        Titles.TXT_TIMEZONES to timezones.joinToString(),
+        Titles.TXT_DRIVING_SIDE to trafficSide,
+        Titles.TXT_CALLING_CODE to telefonDomain,
+        Titles.TXT_ISO_3166_CODE to cca2.toString(),
+        Titles.TXT_INTERNET_DOMAINS to tld.joinToString()
+    ).flatMapIndexed { index, (title, value) ->
+        listOf(
+            DetailHeaderModel(id = 2 * index, title = title),
+            DetailItemModel(id = 2 * index + 1, item = value)
         )
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_IS_INDEPENDENT))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.isIndependent))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_IS_UN_MEMBER))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.isUnMember))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_AREA))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.countryArea))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_POPULATION))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.countryPopulation))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_TIMEZONES))
-        countryInfos.timezones.forEachIndexed { index, it ->
-            timezone.append(it)
-            if (index != countryInfos.timezones.lastIndex) {
-                timezone.append(", ")
-            }
-        }
-        resultList.add(DetailItemModel(id = index++, item = timezone.toString()))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_DRIVING_SIDE))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.trafficSide))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_CALLING_CODE))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.telefonDomain))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_ISO_3166_CODE))
-        resultList.add(DetailItemModel(id = index++, item = countryInfos.cca2.toString()))
-
-        resultList.add(DetailHeaderModel(id = index++, title = TXT_INTERNET_DOMAINS))
-        countryInfos.tld.forEachIndexed { index, it ->
-            tld.append(it)
-            if (index != countryInfos.tld.lastIndex) {
-                tld.append(", ")
-            }
-        }
-        resultList.add(DetailItemModel(id = index, item = tld.toString()))
-
-        _uiData.value = resultList
     }
 }

@@ -31,7 +31,7 @@ class DetailFragment : Fragment() {
             inflater, R.layout.fragment_detail, container, false
         )
 
-        binding.lifecycleOwner = this
+        binding.lifecycleOwner = viewLifecycleOwner
 
         viewModel = ViewModelProvider(this)[DetailViewModel::class.java]
 
@@ -45,9 +45,9 @@ class DetailFragment : Fragment() {
         viewModel.setCountry(argument)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                viewModel.uiData.collect {
-                    adapter.submitList(it)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect {
+                    adapter.submitList(it.items)
                 }
             }
         }
