@@ -16,7 +16,8 @@ import { dirname } from "node:path";
 
 export const SCHEMA_VERSION = 1;
 
-const API_BASE = "https://api.restcountries.com/countries/v5/";
+// No trailing slash: the API answers 404 with one (the demo key hides this, it accepts any path).
+const API_BASE = "https://api.restcountries.com/countries/v5";
 const PAGE_LIMIT = 100;
 const MAX_PAGES = 10;
 const OMITTED_FIELDS = "leaders";
@@ -38,7 +39,8 @@ async function fetchPage(apiKey, offset) {
   url.searchParams.set("response_fields_omit", OMITTED_FIELDS);
   const response = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
   if (!response.ok) {
-    throw new Error(`GET ${url} -> ${response.status} ${response.statusText}`);
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error(`GET ${url} -> ${response.status} ${response.statusText} ${detail}`);
   }
   return response.json();
 }
