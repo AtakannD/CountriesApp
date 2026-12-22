@@ -30,8 +30,9 @@ Detail Screen:
 - RecyclerView is used in list display where country information is listed.
 - ConstraintLayout and LinearLayout are preferred for creating screen layouts.
 - NavigationComponent and SafeArgs are used for switching between screens and data transfer.
-- RoomDB used local database to store call history information.
-- Retrofit is preferred for RESTCountries API requests.
+- Room is the single source of truth: the whole country catalog, saved countries (is_favorite) and search history live in the local database, and every screen observes it.
+- Search is a local Room query over common, official, alternate and translated names, so it works offline.
+- Retrofit downloads one countries.json file from this repository's GitHub Pages site into Room (see [tools/countries-data](tools/countries-data/README.md)).
 - Gson is used in serializing API data.
 - Glide is preferred for loading country flags.
 - Hilt Dependency Injection was used to inject dependencies.
@@ -48,7 +49,8 @@ Detail Screen:
 ## Additional Notes
 
 - While developing the project, Android Studio Flamingo version was used.
-- The application requires internet connection in API queries. Please make sure your emulator has internet connection.
+- The first launch needs an internet connection to download countries.json; after that the app works offline and refreshes the catalog when it can.
+- The data file is built weekly by the `Publish countries data` GitHub Actions workflow. No API key ships in the app.
 
 ## Contribute
 

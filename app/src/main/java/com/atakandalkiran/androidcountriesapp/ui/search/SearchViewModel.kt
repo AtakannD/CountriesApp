@@ -1,129 +1,79 @@
 package com.atakandalkiran.androidcountriesapp.ui.search
 
-import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
-import com.atakandalkiran.androidcountriesapp.data.model.SearchHistoryModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 import com.atakandalkiran.androidcountriesapp.data.Result
 import com.atakandalkiran.androidcountriesapp.data.base.BaseViewModel
+import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
+import com.atakandalkiran.androidcountriesapp.data.model.SearchHistoryModel
 import com.atakandalkiran.androidcountriesapp.data.usecases.SearchUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * Search is a local Room query: no network round trip per keyword, works offline,
+ * and results reflect saved state live.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val searchUseCase: SearchUseCase
 ) : BaseViewModel() {
 
-    private val viewModelJob = Job()
-    private val viewModelScope = CoroutineScope(Dispatchers.Main + viewModelJob)
-
-    private val temporaryResultList = ArrayList<CountryInfos?>()
-
-    private val _searchHistory = searchUseCase
+    val searchHistory: StateFlow<List<SearchHistoryModel>> = searchUseCase
         .getSearchedCountries()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf())
-    val searchHistory: StateFlow<List<SearchHistoryModel>>
-        get() = _searchHistory
 
+    /** false: show history, null: show results, true: searching / nothing to show. */
     private val _searchStatus = MutableStateFlow<Boolean?>(false)
     val searchStatus = _searchStatus.asStateFlow()
 
-    private val _countries = MutableStateFlow<List<CountryInfos?>>(emptyList())
-    val countries = _countries.asStateFlow()
+    private val searchQuery = MutableStateFlow("")
+
+    val countries: StateFlow<List<CountryInfos?>> = searchQuery
+        .flatMapLatest { searchUseCase.searchCountries(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _searchProgressStatus = MutableStateFlow<Boolean?>(false)
     val searchProgressStatus = _searchProgressStatus.asStateFlow()
 
-    private var lastSearchedCountry: String = ""
-
     fun saveSearchedCountry(keyword: String) {
-        if (!_searchHistory.value.map { it.searchedKeyword }.contains(keyword)) {
+        val trimmed = keyword.trim()
+        if (trimmed.isNotEmpty() && searchHistory.value.none { it.searchedKeyword == trimmed }) {
             viewModelScope.launch {
-                searchUseCase.saveSearchKeyword(SearchHistoryModel(0, keyword))
+                searchUseCase.saveSearchKeyword(SearchHistoryModel(0, trimmed))
             }
         }
-        lastSearchedCountry = keyword
-        setSearchStatus(true)
-        fetchData()
+        search(trimmed)
     }
 
-    private fun fetchData() {
+    private fun search(keyword: String) {
+        setSearchStatus(true)
         serviceFetchingJob = viewModelScope.launch {
-            searchProgressDisplay(true)
-            searchUseCase.searchCountries(lastSearchedCountry).collectLatest { result ->
-                when (result) {
-                    is Result.Success -> {
-                        temporaryResultList.clear()
-                        temporaryResultList.addAll(result.data)
-                        _countries.value = temporaryResultList
-                        setSearchStatus(null)
-                        clearSearchBar()
-                        searchProgressDisplay(false)
-                    }
-                    is Result.Failure -> {
-                        setSearchStatus(true)
-                        searchProgressDisplay(false)
-                    }
-                }
-            }
+            // Normally a no-op: Home has already filled Room. Only downloads on an empty DB.
+            _searchProgressStatus.value = true
+            val ready = searchUseCase.ensureCountries()
+            _searchProgressStatus.value = false
+            searchQuery.value = keyword
+            setSearchStatus(if (ready is Result.Success) null else true)
         }
     }
 
     fun countryInfosButtonActions(countryInfos: CountryInfos, status: Boolean) {
-        checkIsFavorite(countryInfos, status)
-        when (status) {
-            true -> {
-                insertSavedCountries(countryInfos)
-            }
-            false -> {
-                clearSavedCountry(countryInfos)
-            }
+        viewModelScope.launch {
+            searchUseCase.setSaved(countryInfos, status)
         }
-    }
-
-    private fun checkIsFavorite(country: CountryInfos, status: Boolean) {
-        temporaryResultList.find {
-            it == country
-        }?.isFavorite = status
-        _countries.value = temporaryResultList
     }
 
     fun setSearchStatus(status: Boolean?) {
         _searchStatus.value = status
     }
 
-    private fun searchProgressDisplay(status: Boolean?) {
-        _searchProgressStatus.value = status
-    }
-
-    fun clearSearchBar() {
-        lastSearchedCountry = ""
-    }
-
-    private fun insertSavedCountries(country: CountryInfos) {
-        viewModelScope.launch {
-            searchUseCase.insertOrReplaceItem(country)
-        }
-    }
-
-    private fun clearSavedCountry(country: CountryInfos) {
-        viewModelScope.launch {
-            searchUseCase.deleteSavedCountries(country)
-        }
-    }
-
     fun clearSearchedCountries(searchedKeyword: SearchHistoryModel) {
         viewModelScope.launch {
             searchUseCase.clearSearchHistoryCountries(searchedKeyword)
         }
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        viewModelJob.cancel()
     }
 }

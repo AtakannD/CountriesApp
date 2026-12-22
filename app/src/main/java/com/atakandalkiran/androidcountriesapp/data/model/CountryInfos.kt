@@ -31,6 +31,9 @@ data class CountryInfos(
     @ColumnInfo("country_timezones") val timezones: List<String>,
     @ColumnInfo("country_domain_extensions") val tld: List<String?>,
     @ColumnInfo("country_is_unMember") val unMember: Boolean,
+    /** Alternate, native and translated names, "|"-separated; only used by local search. */
+    @ColumnInfo(name = "country_search_terms", defaultValue = "") val searchTerms: String = "",
+    /** Whether the user saved this country. The only column the app writes itself. */
     @ColumnInfo("is_favorite") var isFavorite: Boolean = false
 ) : Parcelable {
     val flagPng: String

@@ -9,15 +9,12 @@ import javax.inject.Inject
 class HomeUseCase @Inject constructor(
     private val countriesRepository: CountriesRepository
 ) {
-    fun getCountryProperties() : Flow<Result<List<CountryInfos>>> {
-        return countriesRepository.getCountryProperties()
-    }
+    fun observeCountries(): Flow<List<CountryInfos>> = countriesRepository.observeCountries()
 
-    suspend fun insertOrReplaceItem(countryInfos: CountryInfos) {
-        return countriesRepository.insertOrReplaceItem(countryInfos)
-    }
+    suspend fun refreshCountries(): Result<Unit> = countriesRepository.refreshCountries()
 
-    suspend fun deleteSavedCountries(countryInfos: CountryInfos) {
-        return countriesRepository.deleteSavedCountries(countryInfos)
-    }
+    suspend fun hasLocalCountries(): Boolean = countriesRepository.hasLocalCountries()
+
+    suspend fun setSaved(countryInfos: CountryInfos, saved: Boolean) =
+        countriesRepository.setSaved(countryInfos, saved)
 }

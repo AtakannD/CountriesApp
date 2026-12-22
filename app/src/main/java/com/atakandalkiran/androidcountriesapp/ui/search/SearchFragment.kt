@@ -81,7 +81,6 @@ class SearchFragment : Fragment(), SearchHistoryItemClickListener, CountriesOnCl
             return@setOnEditorActionListener when (actionId) {
                 EditorInfo.IME_ACTION_SEARCH -> {
                     (requireActivity() as MainActivity).hideKeyboard(view)
-                    viewModel.clearSearchBar()
                     viewModel.saveSearchedCountry(view.text.toString())
                     binding.searchHistoryRecyclerView.adapter = searchResultAdapter
                     false

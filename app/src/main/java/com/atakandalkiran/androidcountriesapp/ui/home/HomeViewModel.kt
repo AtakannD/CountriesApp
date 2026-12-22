@@ -1,54 +1,52 @@
 package com.atakandalkiran.androidcountriesapp.ui.home
 
-import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 import com.atakandalkiran.androidcountriesapp.data.Result
 import com.atakandalkiran.androidcountriesapp.data.base.BaseViewModel
+import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
 import com.atakandalkiran.androidcountriesapp.data.usecases.HomeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * Shows the catalog straight from Room. Refreshing downloads countries.json into Room;
+ * the list updates through the database, never from the network response.
+ */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val homeUseCase: HomeUseCase
 ) : BaseViewModel() {
 
-    private var viewModelJob = Job()
-
-    private val viewModelScope = CoroutineScope(Dispatchers.Main + viewModelJob)
-
     var isChipSelected: Boolean = false
 
-    val temporaryResponseList = ArrayList<CountryInfos?>()
+    private val selectedContinent = MutableStateFlow(ALL_CONTINENTS)
 
-    private val _countryProperties = MutableStateFlow<List<CountryInfos?>?>(null)
-    val countryProperties = _countryProperties.asStateFlow()
+    val countryProperties: StateFlow<List<CountryInfos?>?> =
+        combine(homeUseCase.observeCountries(), selectedContinent) { countries, continent ->
+            if (continent == ALL_CONTINENTS) countries
+            else countries.filter { it.continents.contains(continent) }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _navigateToDetail = MutableSharedFlow<CountryInfos?>()
     val navigateToDetail = _navigateToDetail.asSharedFlow()
 
-    private val _connectionSuccess = MutableSharedFlow<Boolean?>()
-    val connectionSuccess = _connectionSuccess.asSharedFlow()
+    /** false only when the download failed and there is nothing in Room to show. */
+    private val _connectionSuccess = MutableStateFlow<Boolean?>(true)
+    val connectionSuccess = _connectionSuccess.asStateFlow()
 
-    private val _loadingStatus = MutableSharedFlow<Boolean?>()
-    val loadingStatus = _loadingStatus.asSharedFlow()
+    /** Full-screen progress only for the very first download, when Room is empty. */
+    private val _loadingStatus = MutableStateFlow<Boolean?>(false)
+    val loadingStatus = _loadingStatus.asStateFlow()
 
     init {
-        getCountriesProperties()
+        refreshCountries()
     }
 
     fun filteringViaContinents(selectedContinent: String) {
-        val filterList = if (selectedContinent == "All" || selectedContinent.isEmpty()) {
-            temporaryResponseList
-        } else {
-            temporaryResponseList.filter { it?.continents?.contains(selectedContinent) == true }
-        }
         isChipSelected = true
-        _countryProperties.value = filterList
+        this.selectedContinent.value = selectedContinent.ifEmpty { ALL_CONTINENTS }
     }
 
     fun doneNavigating() {
@@ -57,79 +55,29 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun doneConnecting() {
-        viewModelScope.launch {
-            _connectionSuccess.emit(true)
-        }
-    }
-
-    private fun needRetryConnect() {
-        viewModelScope.launch {
-            _connectionSuccess.emit(false)
-        }
-    }
-
-    private fun loadingBarDisplay(display: Boolean?) {
-        viewModelScope.launch {
-            _loadingStatus.emit(display)
-        }
-    }
-
     fun retryConnect() {
-        doneConnecting()
-        getCountriesProperties()
+        _connectionSuccess.value = true
+        refreshCountries()
     }
-
 
     fun countryInfosButtonActions(countryInfos: CountryInfos, isFavorite: Boolean) {
-        checkIsFavorite(countryInfos, isFavorite)
-
-        when (isFavorite) {
-            true -> {
-                insertSavedCountries(countryInfos)
-            }
-            false -> {
-                clearSavedCountries(countryInfos)
-            }
+        viewModelScope.launch {
+            homeUseCase.setSaved(countryInfos, isFavorite)
         }
     }
 
-    private fun checkIsFavorite(countryInfos: CountryInfos, isFavorite: Boolean) {
-        temporaryResponseList.find {
-            it == countryInfos
-        }?.isFavorite = isFavorite
-        _countryProperties.value = temporaryResponseList
-    }
-
-    private fun getCountriesProperties() {
+    private fun refreshCountries() {
         serviceFetchingJob = viewModelScope.launch {
-            loadingBarDisplay(true)
-            homeUseCase.getCountryProperties().collectLatest { result ->
-                when (result) {
-                    is Result.Success -> {
-                        temporaryResponseList.addAll(result.data)
-                        _countryProperties.value = temporaryResponseList
-                        doneConnecting()
-                        loadingBarDisplay(false)
-                    }
-                    is Result.Failure -> {
-                        needRetryConnect()
-                        loadingBarDisplay(false)
-                    }
-                }
-            }
+            val hadLocalData = homeUseCase.hasLocalCountries()
+            _loadingStatus.value = !hadLocalData
+            val result = homeUseCase.refreshCountries()
+            _loadingStatus.value = false
+            // Offline with a filled database is fine: Room already has what we show.
+            _connectionSuccess.value = result is Result.Success || hadLocalData
         }
     }
 
-    private fun insertSavedCountries(country: CountryInfos) {
-        viewModelScope.launch {
-            homeUseCase.insertOrReplaceItem(country)
-        }
-    }
-
-    private fun clearSavedCountries(countryInfos: CountryInfos) {
-        viewModelScope.launch {
-            homeUseCase.deleteSavedCountries(countryInfos)
-        }
+    private companion object {
+        const val ALL_CONTINENTS = "All"
     }
 }

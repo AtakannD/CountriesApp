@@ -5,8 +5,6 @@ import javax.inject.Inject
 
 class SavedSettingsUseCase @Inject constructor(
     private val countriesRepository: CountriesRepository
-){
-    suspend fun deleteAllSavedCountries() {
-        return countriesRepository.deleteAllSavedCountries()
-    }
+) {
+    suspend fun deleteAllSavedCountries() = countriesRepository.clearSavedCountries()
 }

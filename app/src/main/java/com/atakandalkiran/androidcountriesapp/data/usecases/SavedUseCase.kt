@@ -8,11 +8,8 @@ import javax.inject.Inject
 class SavedUseCase @Inject constructor(
     private val countriesRepository: CountriesRepository
 ) {
-    fun getLocalCountryInformations(): Flow<List<CountryInfos>> {
-        return countriesRepository.getLocalCountryInformations()
-    }
+    fun getSavedCountries(): Flow<List<CountryInfos>> = countriesRepository.getSavedCountries()
 
-    suspend fun deleteSavedCountries(countryInfos: CountryInfos) {
-        return countriesRepository.deleteSavedCountries(countryInfos)
-    }
+    suspend fun removeSavedCountry(countryInfos: CountryInfos) =
+        countriesRepository.setSaved(countryInfos, saved = false)
 }
