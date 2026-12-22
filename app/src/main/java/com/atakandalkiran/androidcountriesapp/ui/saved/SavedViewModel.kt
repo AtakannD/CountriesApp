@@ -1,12 +1,13 @@
 package com.atakandalkiran.androidcountriesapp.ui.saved
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.atakandalkiran.androidcountriesapp.data.base.BaseViewModel
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
 import com.atakandalkiran.androidcountriesapp.data.usecases.SavedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -14,13 +15,14 @@ import javax.inject.Inject
 @HiltViewModel
 class SavedViewModel @Inject constructor(
     private val savedUseCase: SavedUseCase
-) : BaseViewModel() {
+) : ViewModel() {
 
-    val countries: StateFlow<List<CountryInfos?>> = savedUseCase
+    val uiState: StateFlow<SavedUiState> = savedUseCase
         .getSavedCountries()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .map { SavedUiState(countries = it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SavedUiState())
 
-    fun clearSavedCountries(countryInfos: CountryInfos) {
+    fun removeSavedCountry(countryInfos: CountryInfos) {
         viewModelScope.launch {
             savedUseCase.removeSavedCountry(countryInfos)
         }

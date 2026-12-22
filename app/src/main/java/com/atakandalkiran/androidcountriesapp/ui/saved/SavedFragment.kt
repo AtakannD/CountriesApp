@@ -6,8 +6,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.databinding.DataBindingUtil
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.atakandalkiran.androidcountriesapp.R
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
@@ -16,7 +18,6 @@ import com.atakandalkiran.androidcountriesapp.ui.common.CountriesOnClickListener
 import com.atakandalkiran.androidcountriesapp.ui.common.CountriesRecyclerViewAdapter
 import com.atakandalkiran.androidcountriesapp.ui.savedsettings.SaveSettingsFragment
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -52,9 +53,11 @@ class SavedFragment : Fragment(), CountriesOnClickListener {
         adapter = CountriesRecyclerViewAdapter(this)
         binding.recyclerView.adapter = adapter
 
-        lifecycleScope.launch {
-            viewModel.countries.collectLatest {
-                adapter.submitList(it)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect {
+                    adapter.submitList(it.countries)
+                }
             }
         }
 
@@ -78,7 +81,7 @@ class SavedFragment : Fragment(), CountriesOnClickListener {
     override fun onCurrentChanged() = Unit
 
     override fun onClearButtonClickListener(countryInfos: CountryInfos) {
-        viewModel.clearSavedCountries(countryInfos)
+        viewModel.removeSavedCountry(countryInfos)
     }
 
     override fun onDestroyView() {
