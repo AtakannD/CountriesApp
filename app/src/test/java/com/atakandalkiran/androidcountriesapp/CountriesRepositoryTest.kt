@@ -13,7 +13,8 @@ import com.atakandalkiran.androidcountriesapp.data.repository.CountriesRepositor
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -107,7 +108,7 @@ class CountriesRepositoryTest {
     }
 }
 
-private class FakeService : CountriesService {
+internal class FakeService : CountriesService {
     val offsets = mutableListOf<Int>()
     var failAtOffset: Int? = null
     var total = 250
@@ -122,33 +123,50 @@ private class FakeService : CountriesService {
     }
 }
 
-private class FakeDao : CountriesDao {
+internal class FakeDao : CountriesDao {
     val countries = linkedMapOf<String, CountryInfos>()
     val saved = linkedSetOf<String>()
     var fetchedAt: Long? = null
 
-    override fun observeCountries(): Flow<List<CountryInfos>> = emptyFlow()
-    override fun searchCountries(pattern: String, prefix: String): Flow<List<CountryInfos>> = emptyFlow()
-    override fun observeFavorites(): Flow<List<CountryInfos>> = emptyFlow()
+    /** Room emits again after every write; so does this. */
+    private val rows = MutableStateFlow<List<CountryInfos>>(emptyList())
+    private val history = MutableStateFlow<List<SearchHistoryModel>>(emptyList())
+    private fun changed() { rows.value = countries.values.toList() }
+
+    override fun observeCountries(): Flow<List<CountryInfos>> = rows
+    override fun searchCountries(pattern: String, prefix: String): Flow<List<CountryInfos>> =
+        rows.map { list -> list.filter { pattern.trim('%') in it.name.common } }
+    override fun observeFavorites(): Flow<List<CountryInfos>> = rows.map { list -> list.filter { it.isFavorite } }
     override suspend fun countCountries() = countries.size
     override suspend fun catalogFetchedAt() = fetchedAt
     override suspend fun setCatalogState(state: CatalogState) { fetchedAt = state.fetchedAt }
     override suspend fun deleteCatalogState() { fetchedAt = null }
     override suspend fun insertAll(countries: List<CountryInfos>) {
         countries.forEach { this.countries[it.name.common] = it }
+        changed()
     }
-    override suspend fun deleteAllCountries() = countries.clear()
+    override suspend fun deleteAllCountries() {
+        countries.clear()
+        changed()
+    }
     override suspend fun savedNames() = saved.toList()
     override suspend fun insertSavedName(name: SavedCountryName) { saved += name.commonName }
     override suspend fun deleteSavedName(name: SavedCountryName) { saved -= name.commonName }
     override suspend fun deleteAllSavedNames() = saved.clear()
     override suspend fun setFavorite(commonName: String, favorite: Boolean) {
         countries.computeIfPresent(commonName) { _, country -> country.copy(isFavorite = favorite) }
+        changed()
     }
-    override suspend fun clearFavorites() =
+    override suspend fun clearFavorites() {
         countries.replaceAll { _, country -> country.copy(isFavorite = false) }
-    override suspend fun insert(historyModel: SearchHistoryModel) = Unit
-    override fun getSearchHistoryCountries(): Flow<List<SearchHistoryModel>> = emptyFlow()
-    override suspend fun clearSearchHistory() = Unit
-    override suspend fun clearSearchHistoryCountry(searchedKeyword: SearchHistoryModel) = Unit
+        changed()
+    }
+    override suspend fun insert(historyModel: SearchHistoryModel) {
+        history.value += historyModel.copy(id = history.value.size + 1)
+    }
+    override fun getSearchHistoryCountries(): Flow<List<SearchHistoryModel>> = history
+    override suspend fun clearSearchHistory() { history.value = emptyList() }
+    override suspend fun clearSearchHistoryCountry(searchedKeyword: SearchHistoryModel) {
+        history.value -= searchedKeyword
+    }
 }
