@@ -139,7 +139,6 @@
             app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/divider"
-            app:listData="@{viewModel.countryProperties}"
             app:spanCount="2"
             tools:listitem="@layout/country_infos_item_layout" />
 
@@ -184,7 +183,7 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/largeButton"
             android:layout_margin="@dimen/regular_margin"
-            android:onClick="@{()-> viewModel.retryConnect()}"
+            android:onClick="@{()-> viewModel.refreshCountries()}"
             android:text="@string/retry_to_connect"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

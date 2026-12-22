@@ -16,7 +16,6 @@ import com.atakandalkiran.androidcountriesapp.ui.common.CountriesOnClickListener
 import com.atakandalkiran.androidcountriesapp.ui.common.CountriesRecyclerViewAdapter
 import com.google.android.material.chip.Chip
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -24,6 +23,9 @@ class HomeFragment : Fragment(), CountriesOnClickListener {
 
     private lateinit var viewModel: HomeViewModel
     private lateinit var adapter: CountriesRecyclerViewAdapter
+
+    /** Set when another continent is picked, so its list starts at the top. */
+    private var scrollToTopOnNextList = false
 
     private var _binding: FragmentHomeBinding? = null
     val binding: FragmentHomeBinding
@@ -59,55 +61,37 @@ class HomeFragment : Fragment(), CountriesOnClickListener {
     }
 
     override fun onCurrentChanged() {
-        if (viewModel.isChipSelected) {
+        if (scrollToTopOnNextList) {
             binding.recyclerView.scrollToPosition(0)
-            viewModel.isChipSelected = false
+            scrollToTopOnNextList = false
         }
     }
 
     private fun setupObservers() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.navigateToDetail.collectLatest {
-                    this@HomeFragment
-                        .findNavController()
-                        .navigate(HomeFragmentDirections.actionHomeFragmentToDetailFragment(it!!))
-                    viewModel.doneNavigating()
-                }
+                viewModel.uiState.collect(::render)
             }
         }
+    }
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.connectionSuccess.collect {
-                    binding.connectionErrorGroup.isVisible = it != true
-                    binding.connectionSuccessGroup.isVisible = it != false
-                }
-            }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.loadingStatus.collect {
-                    binding.loadingStatus.isVisible = it != false
-                }
-            }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                viewModel.countryProperties.collectLatest {
-                    adapter.submitList(it)
-                }
-            }
-        }
+    private fun render(state: HomeUiState) {
+        adapter.submitList(state.countries)
+        binding.loadingStatus.isVisible = state.refreshStatus == RefreshStatus.LOADING
+        binding.connectionErrorGroup.isVisible = state.refreshStatus == RefreshStatus.FAILED
+        binding.connectionSuccessGroup.isVisible = state.refreshStatus != RefreshStatus.FAILED
     }
 
     private fun setupChips() {
         binding.containerChipGroup.setOnCheckedStateChangeListener { group, checkedIds ->
             val selectedChipId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
             group.findViewById<Chip>(selectedChipId)?.let {
-                viewModel.filteringViaContinents(it.text.toString())
+                val continent = it.text.toString()
+                // Also called when the chips are restored, without a new selection.
+                if (continent != viewModel.uiState.value.selectedContinent) {
+                    scrollToTopOnNextList = true
+                }
+                viewModel.selectContinent(continent)
             }
         }
     }
@@ -118,11 +102,11 @@ class HomeFragment : Fragment(), CountriesOnClickListener {
     }
 
     override fun onSaveButtonClickListener(countryInfos: CountryInfos) {
-        viewModel.countryInfosButtonActions(countryInfos, true)
+        viewModel.setSaved(countryInfos, true)
     }
 
     override fun onClearButtonClickListener(countryInfos: CountryInfos) {
-        viewModel.countryInfosButtonActions(countryInfos, false)
+        viewModel.setSaved(countryInfos, false)
     }
 
     override fun onDestroyView() {
