@@ -134,6 +134,8 @@ internal class FakeDao : CountriesDao {
     private fun changed() { rows.value = countries.values.toList() }
 
     override fun observeCountries(): Flow<List<CountryInfos>> = rows
+    override fun observeCountry(commonName: String): Flow<CountryInfos?> =
+        rows.map { list -> list.find { it.name.common == commonName } }
     override fun searchCountries(pattern: String, prefix: String): Flow<List<CountryInfos>> =
         rows.map { list -> list.filter { pattern.trim('%') in it.name.common } }
     override fun observeFavorites(): Flow<List<CountryInfos>> = rows.map { list -> list.filter { it.isFavorite } }

@@ -20,6 +20,9 @@ interface CountriesDao {
     @Query("SELECT * FROM country_storage_table ORDER BY country_common_names COLLATE NOCASE")
     fun observeCountries(): Flow<List<CountryInfos>>
 
+    @Query("SELECT * FROM country_storage_table WHERE country_common_names = :commonName")
+    fun observeCountry(commonName: String): Flow<CountryInfos?>
+
     @Query("SELECT COUNT(*) FROM country_storage_table")
     suspend fun countCountries(): Int
 

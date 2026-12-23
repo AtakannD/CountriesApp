@@ -34,6 +34,11 @@ class CountriesRepository(
         .observeCountries()
         .flowOn(dispatcher)
 
+    /** Emits null while the country is not in the local catalog. */
+    fun observeCountry(commonName: String): Flow<CountryInfos?> = localDataSource
+        .observeCountry(commonName)
+        .flowOn(dispatcher)
+
     /**
      * Deletes the catalog once it is too old to keep, then downloads a new one if the local
      * copy is missing, incomplete or older than a day. Succeeds without touching the network
