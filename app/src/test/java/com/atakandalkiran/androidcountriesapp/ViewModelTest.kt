@@ -2,9 +2,9 @@ package com.atakandalkiran.androidcountriesapp
 
 import com.atakandalkiran.androidcountriesapp.data.remote.CountriesRemoteDataSource
 import com.atakandalkiran.androidcountriesapp.data.repository.CountriesRepository
-import com.atakandalkiran.androidcountriesapp.data.usecases.HomeUseCase
-import com.atakandalkiran.androidcountriesapp.data.usecases.SavedUseCase
-import com.atakandalkiran.androidcountriesapp.data.usecases.SearchUseCase
+import com.atakandalkiran.androidcountriesapp.domain.usecases.HomeUseCase
+import com.atakandalkiran.androidcountriesapp.domain.usecases.SavedUseCase
+import com.atakandalkiran.androidcountriesapp.domain.usecases.SearchUseCase
 import com.atakandalkiran.androidcountriesapp.ui.detail.DetailViewModel
 import com.atakandalkiran.androidcountriesapp.ui.home.HomeViewModel
 import com.atakandalkiran.androidcountriesapp.ui.home.RefreshStatus

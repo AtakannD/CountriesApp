@@ -1,4 +1,4 @@
-package com.atakandalkiran.androidcountriesapp.data.usecases
+package com.atakandalkiran.androidcountriesapp.domain.usecases
 
 import com.atakandalkiran.androidcountriesapp.data.Result
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos

@@ -2,7 +2,7 @@ package com.atakandalkiran.androidcountriesapp.ui.savedsettings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.atakandalkiran.androidcountriesapp.data.usecases.SavedSettingsUseCase
+import com.atakandalkiran.androidcountriesapp.domain.usecases.SavedSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject

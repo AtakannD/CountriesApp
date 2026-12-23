@@ -3,7 +3,7 @@ package com.atakandalkiran.androidcountriesapp.ui.saved
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
-import com.atakandalkiran.androidcountriesapp.data.usecases.SavedUseCase
+import com.atakandalkiran.androidcountriesapp.domain.usecases.SavedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

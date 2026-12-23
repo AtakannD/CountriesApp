@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.atakandalkiran.androidcountriesapp.data.Result
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
-import com.atakandalkiran.androidcountriesapp.data.usecases.HomeUseCase
+import com.atakandalkiran.androidcountriesapp.domain.usecases.HomeUseCase
 import com.atakandalkiran.androidcountriesapp.ui.home.HomeUiState.Companion.ALL_CONTINENTS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
