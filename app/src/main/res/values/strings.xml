@@ -17,7 +17,6 @@
     <string name="retry_to_connect">Try to Connect Again</string>
     <string name="connection_error">IOException occured</string>
     <string name="connection_error_description">You may not have an internet connection. Please check your connection.</string>
-    <string name="countries_detail_transition_name">countries_detail</string>
     <string name="save_country">Save</string>
     <string name="clear_from_search_history">Clear</string>
     <string name="clear_country_from_saved_fragment">Clear</string>
@@ -25,11 +24,9 @@
 
     <string name="countryFlag">CountryFlag</string>
     <string name="population">Population</string>
-    <string name="officialNames">Official Name</string>
     <string name="populationText">"Population: "</string>
     <string name="intPopulation">Placeholder</string>
     <string name="countryCode">cca2</string>
-    <string name="cca2">c2</string>
     <string name="continents_text">"Continent: "</string>
     <string name="subregion">"Subregion: "</string>
     <string name="is_landlocked">"is Landlocked: "</string>
