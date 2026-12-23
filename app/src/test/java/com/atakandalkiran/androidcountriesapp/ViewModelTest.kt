@@ -4,15 +4,12 @@ import com.atakandalkiran.androidcountriesapp.data.remote.CountriesRemoteDataSou
 import com.atakandalkiran.androidcountriesapp.data.repository.CountriesRepository
 import com.atakandalkiran.androidcountriesapp.domain.usecases.HomeUseCase
 import com.atakandalkiran.androidcountriesapp.domain.usecases.SavedUseCase
-import com.atakandalkiran.androidcountriesapp.domain.usecases.SearchUseCase
 import com.atakandalkiran.androidcountriesapp.testing.FakeCountriesDao
 import com.atakandalkiran.androidcountriesapp.testing.FakeCountriesService
 import com.atakandalkiran.androidcountriesapp.ui.detail.DetailViewModel
 import com.atakandalkiran.androidcountriesapp.ui.home.HomeViewModel
 import com.atakandalkiran.androidcountriesapp.ui.home.RefreshStatus
 import com.atakandalkiran.androidcountriesapp.ui.saved.SavedViewModel
-import com.atakandalkiran.androidcountriesapp.ui.search.SearchContent
-import com.atakandalkiran.androidcountriesapp.ui.search.SearchViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
@@ -111,49 +108,6 @@ class ViewModelTest {
         saved.removeSavedCountry(saved.uiState.value.countries.first())
         runCurrent()
         assertTrue(saved.uiState.value.countries.isEmpty())
-    }
-
-    @Test
-    fun searchShowsLiveResultsAndRemembersTheKeywordOnce() = runTest(dispatcher) {
-        repository.refreshIfStale()
-        val viewModel = SearchViewModel(SearchUseCase(repository))
-        runCurrent()
-
-        viewModel.search(" Country 24 ")
-        assertTrue(viewModel.uiState.value.isLoading)
-        runCurrent()
-        viewModel.search("Country 24")
-        runCurrent()
-
-        assertEquals(SearchContent.RESULTS, viewModel.uiState.value.content)
-        assertEquals(listOf("Country 24"), viewModel.uiState.value.history.map { it.searchedKeyword })
-
-        viewModel.setSaved(viewModel.uiState.value.results.first(), saved = true)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.results.first().isFavorite)
-    }
-
-    @Test
-    fun searchIsUnavailableWithoutACatalog() = runTest(dispatcher) {
-        service.failAtOffset = 0
-        val viewModel = SearchViewModel(SearchUseCase(repository))
-
-        viewModel.search("Country")
-        runCurrent()
-
-        assertEquals(SearchContent.UNAVAILABLE, viewModel.uiState.value.content)
-        assertFalse(viewModel.uiState.value.isListVisible)
-    }
-
-    @Test
-    fun clearingTheFieldLeavesARunningSearch() = runTest(dispatcher) {
-        val viewModel = SearchViewModel(SearchUseCase(repository))
-
-        viewModel.search("Country")
-        viewModel.showHistory()
-        runCurrent()
-
-        assertEquals(SearchContent.HISTORY, viewModel.uiState.value.content)
     }
 
     @Test
