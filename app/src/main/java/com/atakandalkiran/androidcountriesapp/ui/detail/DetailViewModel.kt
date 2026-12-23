@@ -1,50 +1,51 @@
 package com.atakandalkiran.androidcountriesapp.ui.detail
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos.NullValueMessages.NO_BORDER_COUNTRY_MSG
 import com.atakandalkiran.androidcountriesapp.data.model.CountryInfos.NullValueMessages.NO_CAPITAL_CITY_MSG
-import com.atakandalkiran.androidcountriesapp.data.model.DetailHeaderModel
-import com.atakandalkiran.androidcountriesapp.data.model.DetailItemModel
-import com.atakandalkiran.androidcountriesapp.data.model.DetailUiModel
+import com.atakandalkiran.androidcountriesapp.domain.usecases.DetailUseCase
+import com.atakandalkiran.androidcountriesapp.ui.navigation.DetailDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
-class DetailViewModel @Inject constructor() : ViewModel() {
+class DetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    detailUseCase: DetailUseCase
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DetailUiState())
-    val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
+    /** Keeps showing the country while an expired catalog is being replaced. */
+    val uiState: StateFlow<DetailUiState> = detailUseCase
+        .observeCountry(savedStateHandle.toRoute<DetailDestination>().countryName)
+        .filterNotNull()
+        .map { DetailUiState(country = it, items = it.toDetailItems()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
 
-    fun setCountry(country: CountryInfos) {
-        _uiState.value = DetailUiState(country = country, items = country.toDetailItems())
-    }
-
-    /** A header row followed by a value row for every property. */
-    private fun CountryInfos.toDetailItems(): List<DetailUiModel> = listOf(
-        Titles.TXT_CONTINENT to continents.joinToString(),
-        Titles.TXT_REGION to countryRegion,
-        Titles.TXT_SUBREGION to countrySubregion,
-        Titles.TXT_BORDERS to (borders?.joinToString() ?: NO_BORDER_COUNTRY_MSG),
-        Titles.TXT_IS_LANDLOCKED to isLandlocked,
-        Titles.TXT_CAPITAL_CITY to (capital?.joinToString() ?: NO_CAPITAL_CITY_MSG),
-        Titles.TXT_DEMONYMS to countryDemonyms,
-        Titles.TXT_IS_INDEPENDENT to isIndependent,
-        Titles.TXT_IS_UN_MEMBER to isUnMember,
-        Titles.TXT_AREA to countryArea,
-        Titles.TXT_POPULATION to countryPopulation,
-        Titles.TXT_TIMEZONES to timezones.joinToString(),
-        Titles.TXT_DRIVING_SIDE to trafficSide,
-        Titles.TXT_CALLING_CODE to telefonDomain,
-        Titles.TXT_ISO_3166_CODE to cca2.toString(),
-        Titles.TXT_INTERNET_DOMAINS to tld.joinToString()
-    ).flatMapIndexed { index, (title, value) ->
-        listOf(
-            DetailHeaderModel(id = 2 * index, title = title),
-            DetailItemModel(id = 2 * index + 1, item = value)
-        )
-    }
+    private fun CountryInfos.toDetailItems(): List<DetailItem> = listOf(
+        DetailItem(Titles.TXT_CONTINENT, continents.joinToString()),
+        DetailItem(Titles.TXT_REGION, countryRegion),
+        DetailItem(Titles.TXT_SUBREGION, countrySubregion),
+        DetailItem(Titles.TXT_BORDERS, borders?.joinToString() ?: NO_BORDER_COUNTRY_MSG),
+        DetailItem(Titles.TXT_IS_LANDLOCKED, isLandlocked),
+        DetailItem(Titles.TXT_CAPITAL_CITY, capital?.joinToString() ?: NO_CAPITAL_CITY_MSG),
+        DetailItem(Titles.TXT_DEMONYMS, countryDemonyms),
+        DetailItem(Titles.TXT_IS_INDEPENDENT, isIndependent),
+        DetailItem(Titles.TXT_IS_UN_MEMBER, isUnMember),
+        DetailItem(Titles.TXT_AREA, countryArea),
+        DetailItem(Titles.TXT_POPULATION, countryPopulation),
+        DetailItem(Titles.TXT_TIMEZONES, timezones.joinToString()),
+        DetailItem(Titles.TXT_DRIVING_SIDE, trafficSide),
+        DetailItem(Titles.TXT_CALLING_CODE, telefonDomain),
+        DetailItem(Titles.TXT_ISO_3166_CODE, cca2.toString()),
+        DetailItem(Titles.TXT_INTERNET_DOMAINS, tld.joinToString())
+    )
 }

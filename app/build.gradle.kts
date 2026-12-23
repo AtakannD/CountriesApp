@@ -5,9 +5,9 @@ plugins {
     alias(libs.plugins.android.legacy.kapt)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
-    alias(libs.plugins.navigation.safeargs)
 }
 
 android {
@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.atakandalkiran.androidcountriesapp"
         minSdk = 24
-        // Edge-to-edge is enforced (35+); insets are handled in MainActivity.
+        // Edge-to-edge is enforced (35+); insets are handled in CountriesApp.
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -72,7 +72,6 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.activity.compose)
 
     // Compose
@@ -84,8 +83,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Navigation
-    implementation(libs.androidx.navigation.fragment.ktx)
-    implementation(libs.androidx.navigation.ui.ktx)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.core)
 
     // Lifecycle
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
@@ -128,6 +127,8 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
 }
