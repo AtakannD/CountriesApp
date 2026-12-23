@@ -21,6 +21,7 @@
     <string name="save_country">Save</string>
     <string name="clear_from_search_history">Clear</string>
     <string name="clear_country_from_saved_fragment">Clear</string>
+    <string name="clear_search_field">Clear search</string>
 
     <string name="countryFlag">CountryFlag</string>
     <string name="population">Population</string>
