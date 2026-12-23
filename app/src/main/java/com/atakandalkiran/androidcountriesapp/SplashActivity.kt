@@ -1,21 +1,17 @@
 package com.atakandalkiran.androidcountriesapp
 
-import android.animation.Animator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import com.airbnb.lottie.LottieAnimationView
-import dagger.hilt.android.AndroidEntryPoint
+import com.atakandalkiran.androidcountriesapp.ui.splash.SplashScreen
 
 @SuppressLint("CustomSplashScreen")
-@AndroidEntryPoint
-class SplashActivity : AppCompatActivity() {
-
-    private lateinit var animationView: LottieAnimationView
+class SplashActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Full-screen cream animation: draw behind both bars with dark icons.
@@ -24,21 +20,11 @@ class SplashActivity : AppCompatActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.layout_splash_screen_lottie)
+        setContent { SplashScreen(onFinished = ::openMain) }
+    }
 
-        animationView = findViewById(R.id.animationView)
-
-        animationView.addAnimatorListener(object: Animator.AnimatorListener {
-            override fun onAnimationStart(p0: Animator) = Unit
-
-            override fun onAnimationEnd(p0: Animator) {
-                startActivity(Intent(this@SplashActivity, MainActivity::class.java))
-                finish()
-            }
-
-            override fun onAnimationCancel(p0: Animator) = Unit
-            override fun onAnimationRepeat(p0: Animator) = Unit
-        })
+    private fun openMain() {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
     }
 }
-

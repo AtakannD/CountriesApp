@@ -57,7 +57,7 @@ android {
     }
 
     testOptions {
-        // Robolectric runs the Room tests on the JVM and needs the merged resources.
+        // Robolectric runs the Room and Compose tests on the JVM and needs the merged resources.
         unitTests.isIncludeAndroidResources = true
     }
 }
@@ -73,7 +73,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.fragment.ktx)
-    implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.activity.compose)
 
     // Compose
     implementation(platform(libs.androidx.compose.bom))
@@ -114,7 +114,7 @@ dependencies {
     implementation(libs.glide)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.lottie)
+    implementation(libs.lottie.compose)
 
     // Test
     testImplementation(libs.junit)
@@ -123,6 +123,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
 }
