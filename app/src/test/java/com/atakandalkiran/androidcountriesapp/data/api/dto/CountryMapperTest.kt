@@ -1,7 +1,5 @@
-package com.atakandalkiran.androidcountriesapp
+package com.atakandalkiran.androidcountriesapp.data.api.dto
 
-import com.atakandalkiran.androidcountriesapp.data.api.dto.CountriesResponseDto
-import com.atakandalkiran.androidcountriesapp.data.api.dto.toCountryInfos
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -51,9 +49,48 @@ class CountryMapperTest {
         assertTrue(canada.unMember)
         assertEquals(listOf(".ca"), canada.tld)
         assertEquals("CA|Kanada", canada.searchTerms)
-        assertEquals(false, response.data!!.meta!!.more)
+        assertEquals(false, response.data.meta!!.more)
 
         // Objects without a common name (the Room primary key) are skipped.
         assertNull(objects[1].toCountryInfos())
     }
+
+    @Test
+    fun missingBlocksFallBackToDefaults() {
+        val country = map("""{"names":{"common":"Nowhere"}}""")!!
+
+        assertEquals("Nowhere", country.name.official)
+        assertEquals(-1.0, country.area, 0.0)
+        assertEquals(0, country.population)
+        assertEquals(emptyList<String>(), country.continents)
+        assertEquals("", country.flagPng)
+        assertEquals("", country.searchTerms)
+        assertNull(country.idd)
+        assertNull(country.capital)
+    }
+
+    @Test
+    fun blankNameIsSkipped() = assertNull(map("""{"names":{"common":"  "}}"""))
+
+    @Test
+    fun callingCodeKeepsAnExistingPlus() {
+        assertEquals("+90", map("""{"names":{"common":"A"},"calling_codes":["+90"]}""")!!.telefonDomain)
+    }
+
+    @Test
+    fun populationIsCappedAtIntMax() {
+        val country = map("""{"names":{"common":"A"},"population":9000000000}""")!!
+        assertEquals(Int.MAX_VALUE, country.population)
+    }
+
+    @Test
+    fun searchTermsSkipNullsDuplicatesAndTheMainNames() {
+        val country = map(
+            """{"names":{"common":"A","official":"AA","alternates":["B",null,"","A","B"],
+               "translations":{"x":null,"y":{"common":"C","official":"AA"}}}}"""
+        )!!
+        assertEquals("B|C", country.searchTerms)
+    }
+
+    private fun map(json: String) = Gson().fromJson(json, CountryDto::class.java).toCountryInfos()
 }

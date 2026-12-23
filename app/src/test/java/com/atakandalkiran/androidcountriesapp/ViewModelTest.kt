@@ -5,6 +5,8 @@ import com.atakandalkiran.androidcountriesapp.data.repository.CountriesRepositor
 import com.atakandalkiran.androidcountriesapp.domain.usecases.HomeUseCase
 import com.atakandalkiran.androidcountriesapp.domain.usecases.SavedUseCase
 import com.atakandalkiran.androidcountriesapp.domain.usecases.SearchUseCase
+import com.atakandalkiran.androidcountriesapp.testing.FakeCountriesDao
+import com.atakandalkiran.androidcountriesapp.testing.FakeCountriesService
 import com.atakandalkiran.androidcountriesapp.ui.detail.DetailViewModel
 import com.atakandalkiran.androidcountriesapp.ui.home.HomeViewModel
 import com.atakandalkiran.androidcountriesapp.ui.home.RefreshStatus
@@ -32,8 +34,8 @@ import org.junit.Test
 class ViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
-    private val service = FakeService()
-    private val dao = FakeDao()
+    private val service = FakeCountriesService()
+    private val dao = FakeCountriesDao()
     private val repository =
         CountriesRepository(CountriesRemoteDataSource(service), dao, dispatcher)
 
