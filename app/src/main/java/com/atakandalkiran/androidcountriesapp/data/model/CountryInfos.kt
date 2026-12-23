@@ -1,16 +1,13 @@
 package com.atakandalkiran.androidcountriesapp.data.model
 
-import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
-import kotlinx.parcelize.Parcelize
 
 @Entity(
     tableName = "country_storage_table",
     primaryKeys = ["country_common_names"]
 )
-@Parcelize
 data class CountryInfos(
     @ColumnInfo("country_area") val area: Double,
     @ColumnInfo("country_borders") val borders: List<String?>?,
@@ -35,7 +32,7 @@ data class CountryInfos(
     @ColumnInfo(name = "country_search_terms", defaultValue = "") val searchTerms: String = "",
     /** Whether the user saved this country. Mirrors saved_country_names. */
     @ColumnInfo("is_favorite") val isFavorite: Boolean = false
-) : Parcelable {
+) {
     val flagPng: String
         get() = this.flags.png.orEmpty()
     val countryArea: String
