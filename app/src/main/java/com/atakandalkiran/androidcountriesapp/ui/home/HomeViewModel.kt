@@ -1,5 +1,6 @@
 package com.atakandalkiran.androidcountriesapp.ui.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.atakandalkiran.androidcountriesapp.data.Result
@@ -22,12 +23,14 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val homeUseCase: HomeUseCase
+    private val homeUseCase: HomeUseCase,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private var refreshJob: Job? = null
 
-    private val selectedContinent = MutableStateFlow(ALL_CONTINENTS)
+    /** Kept in the saved state, so the filter survives process death. */
+    private val selectedContinent = savedStateHandle.getStateFlow(KEY_CONTINENT, ALL_CONTINENTS)
     private val refreshStatus = MutableStateFlow(RefreshStatus.IDLE)
 
     val uiState: StateFlow<HomeUiState> = combine(
@@ -39,10 +42,14 @@ class HomeViewModel @Inject constructor(
             selectedContinent = continent,
             refreshStatus = status
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        HomeUiState(selectedContinent = selectedContinent.value)
+    )
 
     fun selectContinent(continent: String) {
-        selectedContinent.value = continent.ifEmpty { ALL_CONTINENTS }
+        savedStateHandle[KEY_CONTINENT] = continent
     }
 
     fun setSaved(countryInfos: CountryInfos, saved: Boolean) {
@@ -66,5 +73,9 @@ class HomeViewModel @Inject constructor(
             val hasContent = result is Result.Success || homeUseCase.hasLocalCountries()
             refreshStatus.value = if (hasContent) RefreshStatus.IDLE else RefreshStatus.FAILED
         }
+    }
+
+    private companion object {
+        const val KEY_CONTINENT = "continent"
     }
 }
